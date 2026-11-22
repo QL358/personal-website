@@ -3,9 +3,11 @@
      · email deobfuscation        → [data-email] hrefs, [data-email-text] text
      · GitHub repository cards    → #github-grid (+ `build:layers-added` event)
      · YouTube channel statistics → [data-yt="subs" | "views" | "videos"]
+     · live-demo links            → a[data-live-link], removed while the demo is offline
 
    Caching (localStorage, every access guarded; storage may be unavailable):
      'ktr0a:gh'  { t, repos }   10 min TTL, stale copy used when GitHub fails
+     'ktr0a:live' { t, sites }  1 h TTL, { url: true | false }; the last verdict applies until rechecked
      'ktr0a:yt'  { t, stats }   6 h TTL, or { t, fail:true } for 30 min after a failure
 
    Fresh cache hits are applied SYNCHRONOUSLY (before the returned promise's
@@ -22,6 +24,9 @@ const YT_URL = "/api/youtube";
 const YT_KEY = "ktr0a:yt";
 const YT_TTL = 6 * 60 * 60 * 1000;
 const YT_FAIL_TTL = 30 * 60 * 1000;
+
+const LIVE_KEY = "ktr0a:live";
+const LIVE_TTL = 60 * 60 * 1000;
 
 const FETCH_TIMEOUT = 8000;
 
@@ -252,6 +257,79 @@ export async function loadGitHubRepos({ grid = document.getElementById("github-g
     console.warn("[data] GitHub repos unavailable:", err?.message || err);
     return { source: cachedRepos ? "stale" : "none", count: renderRepos(grid, cachedRepos || [], { notify }) };
   }
+}
+
+/* ─────────────────────────────── live links ─────────────────────────────── */
+
+/**
+ * Is a page on another origin still served? → true | false | null (could not tell).
+ *
+ * A plain CORS request succeeds only when the host answers with Access-Control-Allow-Origin.
+ * GitHub Pages sends it with a page, but not with the 404 of a site that was taken down, and
+ * fetch() reports that 404 exactly like a network failure. So a failed request is followed by a
+ * no-cors probe: if that one gets through, the host is reachable and the page is gone; if it
+ * fails too, the visitor's connection is the problem and nothing is concluded.
+ */
+async function probeSite(url) {
+  const attempt = async (init) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
+    try {
+      return await fetch(url, { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctrl.signal, ...init });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  try {
+    const res = await attempt();
+    return res.status >= 500 ? null : res.ok; // a server error may pass; a 4xx is an answer
+  } catch (err) {
+    if (err?.name === "AbortError") return null; // slow, not gone
+  }
+  try {
+    await attempt({ mode: "no-cors" });
+    return false;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks every a[data-live-link] (a link to a live demo that may be switched off one day) and
+ * takes a dead one out of the page, so the link next to it (the repository) is what remains.
+ * A link that answers again is put back. Cached verdicts are applied synchronously.
+ * @param {{ whenFree?: (fn:() => void) => void, root?: ParentNode }} [options]
+ *   whenFree lets the caller defer a DOM change that would land inside a layer being built.
+ */
+export async function checkLiveLinks({ whenFree = (fn) => fn(), root = document } = {}) {
+  const slots = [...root.querySelectorAll("a[data-live-link]")].map((link) => ({
+    link,
+    url: link.href,
+    parent: link.parentNode,
+    next: link.nextSibling,
+  }));
+  if (!slots.length) return;
+
+  const place = ({ link, parent, next }, up) => {
+    if (!up) link.remove();
+    else if (!link.isConnected && parent?.isConnected) parent.insertBefore(link, next?.parentNode === parent ? next : null);
+  };
+
+  const cached = readCache(LIVE_KEY);
+  const known = cached?.sites && typeof cached.sites === "object" ? cached.sites : {};
+  for (const slot of slots) if (known[slot.url] === false) place(slot, false); // last verdict, even if stale
+
+  const fresh = cached && Date.now() - cached.t < LIVE_TTL && slots.every((s) => typeof known[s.url] === "boolean");
+  if (fresh || !location.protocol.startsWith("http") || navigator.onLine === false) return;
+
+  const verdicts = await Promise.all(slots.map((s) => probeSite(s.url).catch(() => null)));
+  const sites = { ...known };
+  verdicts.forEach((up, i) => {
+    if (up === null) return;
+    sites[slots[i].url] = up;
+    whenFree(() => place(slots[i], up));
+  });
+  if (verdicts.some((up) => up !== null)) writeCache(LIVE_KEY, { sites });
 }
 
 /* ─────────────────────────────── YouTube ─────────────────────────────── */

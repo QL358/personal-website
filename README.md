@@ -20,7 +20,7 @@ from a small Vercel function.
 | `js/main.js` | Boot, toggles, first/return-visit logic, Lenis smooth scroll, anchors, wiring |
 | `js/settings.js` | Settings gear and popover (speed and autoscroll on return visits) |
 | `js/cursor.js` | Native CSS cursor (the agents' arrow) plus the trailing "you" tag |
-| `js/data.js` | Email, GitHub repos, YouTube stats |
+| `js/data.js` | Email, GitHub repos, YouTube stats, the live-demo link check (`a[data-live-link]`: a demo that stopped answering loses its link, the repo link next to it stays) |
 | `js/build/` | The build engine: `director` (planning and timeline), `agents`, `overlay` (canvas drawing), `typer`, `hud` |
 | `js/sfx.js` | Procedural WebAudio sound effects and the ambient bed |
 | `js/herograph.js` | Hero "vault map" (Canvas 2D): [Uni OS](https://github.com/ktr0a/uni-os) as an animated graph that agent cursors keep filing notes into |

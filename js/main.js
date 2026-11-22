@@ -33,7 +33,7 @@
    sfx.js / data.js. The v1 key 'ktr0a:buildSpeed' is retired and removed on load.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { applyEmail, loadGitHubRepos, loadYouTubeStats } from "./data.js";
+import { applyEmail, checkLiveLinks, loadGitHubRepos, loadYouTubeStats } from "./data.js";
 
 const root = document.documentElement;
 const ANIM_KEY = "ktr0a:anim";
@@ -434,6 +434,16 @@ function setLayerText(el, text) {
 function flushPendingText() {
   for (const [el, text] of pendingText) el.textContent = text;
   pendingText.clear();
+  for (const fn of pendingOps.splice(0)) guard("deferred update", fn);
+}
+
+// Other DOM changes inside built layers (a live-demo link taken out or put back) wait the same way.
+const pendingOps = [];
+
+function whenLayersFree(fn) {
+  const s = directorState();
+  if (s === "idle" || s === "done") fn();
+  else pendingOps.push(fn);
 }
 
 /* ─────────────────────────── build director ─────────────────────────── */
@@ -778,6 +788,7 @@ function boot() {
   // animations-off check) whether that means queueing, a mini-build, or nothing.
   guard("GitHub repos", () => loadGitHubRepos());
   guard("YouTube stats", () => loadYouTubeStats({ setText: setLayerText }));
+  guard("live links", () => checkLiveLinks({ whenFree: whenLayersFree }));
 
   const heroReady = guard("hero map", mountHero);
   const building = state.animOn && root.classList.contains("build-pending");

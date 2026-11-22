@@ -931,6 +931,18 @@ body::before {
 }
 .mini-row:hover .mini-link { color: var(--text); }
 
+/* A row with two destinations (live app + repo). The first link stretches over the whole row,
+   so the row still works as one target; the second sits above it. js/data.js removes a live
+   link that stopped answering, and the repo link, then the first, takes the row over. */
+.mini-row--dual { position: relative; }
+.mini-row--dual:hover .mini-links { color: var(--text-2); }
+.mini-links a { display: block; transition: color var(--t-fast); }
+.mini-links a:first-child::after { content: ""; position: absolute; inset: 0; }
+.mini-links a + a { position: relative; z-index: 1; }
+.mini-row--dual:hover a:first-child,
+.mini-links a + a:hover { color: var(--text); }
+.mini-row--dual:has(.mini-links a + a:hover) a:first-child { color: inherit; }
+
 /* Source marks (GitHub / YouTube glyphs) so repos and the channel never read as one block. */
 .src-icon { flex: none; color: var(--text-3); }
 
