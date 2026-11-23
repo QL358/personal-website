@@ -759,7 +759,8 @@ body::before {
 }
 .status .dot { margin: 0 8px 0 0; }
 .status-live { color: var(--green); }
-.status-beta { color: var(--amber); }
+.status-beta,
+.status-win { color: var(--amber); }
 .status-past { color: var(--text-3); }
 
 .project-title {
@@ -798,6 +799,12 @@ body::before {
 }
 .channel-link,
 .project-link { margin-top: 18px; }
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 18px;
+}
 
 /* Screenshot frame: a dark matte with a thin edge. Any aspect ratio fits (contain);
    set --frame on the element (or use --portrait) to change the frame's own shape. */
@@ -817,6 +824,18 @@ body::before {
   padding: clamp(10px, 3%, 24px);
   object-fit: contain;
   font: 13px/1.5 var(--font-body);                /* alt text, if the image ever fails */
+  color: var(--text-3);
+}
+/* Editorial photographs: full-bleed inside the dark frame, no matte padding. */
+.project-visual--photo > img {
+  padding: 0;
+  object-fit: cover;
+}
+.photo-figure { min-width: 0; }
+.photo-caption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--text-3);
 }
 /* Tall device screenshots (e.g. a portrait tablet): a narrower, taller frame. */
@@ -930,18 +949,6 @@ body::before {
   transition: color var(--t-fast);
 }
 .mini-row:hover .mini-link { color: var(--text); }
-
-/* A row with two destinations (live app + repo). The first link stretches over the whole row,
-   so the row still works as one target; the second sits above it. js/data.js removes a live
-   link that stopped answering, and the repo link, then the first, takes the row over. */
-.mini-row--dual { position: relative; }
-.mini-row--dual:hover .mini-links { color: var(--text-2); }
-.mini-links a { display: block; transition: color var(--t-fast); }
-.mini-links a:first-child::after { content: ""; position: absolute; inset: 0; }
-.mini-links a + a { position: relative; z-index: 1; }
-.mini-row--dual:hover a:first-child,
-.mini-links a + a:hover { color: var(--text); }
-.mini-row--dual:has(.mini-links a + a:hover) a:first-child { color: inherit; }
 
 /* Source marks (GitHub / YouTube glyphs) so repos and the channel never read as one block. */
 .src-icon { flex: none; color: var(--text-3); }
@@ -1074,6 +1081,8 @@ body::before {
   gap: 96px;
 }
 .about-grid .section-head { margin-bottom: 0; }
+.about-figure { margin-top: 32px; }
+.about-photo > img { object-position: center 35%; }
 
 .timeline {
   margin-top: 8px;
